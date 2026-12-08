@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌟 Guess Who? 猜猜我是誰｜國小英語課堂教學看板</title>
+
+  <!-- Google Fonts: Nunito (可愛圓潤英文) & Zen Maru Gothic (溫馨繁體中文圓體) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- SheetJS (Excel / CSV 讀取與匯出) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- PDF.js (多頁 PDF 轉圖片) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-cream: #FFFDF5;
+      --ink-brown: #4A3B32;
+      --ink-soft: #7A6558;
+      --accent-coral: #FF8A80;
+      --accent-mint: #52B788;
+      --accent-sky: #4EA8DE;
+      --accent-amber: #F59E0B;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Nunito', 'Zen Maru Gothic', sans-serif;
+      color: var(--ink-brown);
+      background-color: var(--bg-cream);
+      /* 淡淡的手繪點點與繪本紙張質感 */
+      background-image:
+        radial-gradient(#EBDCC8 1.4px, transparent 1.4px),
+        radial-gradient(#F4E8D8 1.2px, #FFFDF5 1.2px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      user-select: none;
+    }
+
+    /* 手繪溫馨風按鈕與卡片陰影 */
+    .storybook-card {
+      border: 2.5px solid rgba(74, 59, 50, 0.16);
+      box-shadow: 0 4px 0 rgba(74, 59, 50, 0.12), 0 8px 18px rgba(74, 59, 50, 0.06);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+
+    .storybook-card:hover {
+      transform: translateY(-4px) scale(1.015);
+      box-shadow: 0 7px 0 rgba(74, 59, 50, 0.14), 0 14px 24px rgba(74, 59, 50, 0.1);
+    }
+
+    .storybook-card:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    .storybook-btn {
+      border: 2px solid rgba(74, 59, 50, 0.18);
+      box-shadow: 0 3px 0 rgba(74, 59, 50, 0.14);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+
+    .storybook-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 rgba(74, 59, 50, 0.16);
+    }
+
+    .storybook-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(74, 59, 50, 0.14);
+    }
+
+    .dashed-frame {
+      border: 2.5px dashed rgba(74, 59, 50, 0.22);
+    }
+
+    /* 馬卡龍色系卡片底色 */
+    .pastel-0 { background-color: #FFE4E6; border-color: #FDA4AF; } /* 柔粉 */
+    .pastel-1 { background-color: #DCFCE7; border-color: #86EFAC; } /* 薄荷綠 */
+    .pastel-2 { background-color: #FEF3C7; border-color: #FCD34D; } /* 鵝黃 */
+    .pastel-3 { background-color: #E0F2FE; border-color: #7DD3FC; } /* 天空藍 */
+    .pastel-4 { background-color: #F3E8FF; border-color: #D8B4FE; } /* 淡紫 */
+    .pastel-5 { background-color: #FFEDD5; border-color: #FDBA74; } /* 蜜桃橘 */
+
+    /* 中央人物看板動態密度樣式 */
+    #board-grid {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    /* 依角色數量調整卡片內部尺寸，確保 16:9 滿版無捲動 */
+    .density-xl .card-inner { padding: 14px; gap: 10px; }
+    .density-xl .card-name { font-size: clamp(1.4rem, 2.5vw, 2.2rem); }
+    .density-xl .card-tag { font-size: clamp(0.95rem, 1.35vw, 1.25rem); padding: 4px 12px; }
+
+    .density-lg .card-inner { padding: 10px; gap: 8px; }
+    .density-lg .card-name { font-size: clamp(1.15rem, 1.8vw, 1.65rem); }
+    .density-lg .card-tag { font-size: clamp(0.8rem, 1.05vw, 1rem); padding: 3px 9px; }
+
+    .density-md .card-inner { padding: 8px; gap: 6px; }
+    .density-md .card-name { font-size: clamp(1rem, 1.45vw, 1.35rem); }
+    .density-md .card-tag { font-size: clamp(0.72rem, 0.9vw, 0.88rem); padding: 2px 7px; }
+
+    .density-sm .card-inner { padding: 6px; gap: 4px; }
+    .density-sm .card-name { font-size: clamp(0.88rem, 1.15vw, 1.12rem); }
+    .density-sm .card-tag { font-size: clamp(0.65rem, 0.78vw, 0.78rem); padding: 1px 6px; }
+
+    .density-xs .card-inner { padding: 5px; gap: 3px; }
+    .density-xs .card-name { font-size: clamp(0.78rem, 0.95vw, 0.95rem); }
+    .density-xs .card-tag { font-size: clamp(0.6rem, 0.68vw, 0.7rem); padding: 1px 5px; }
+
+    /* 自訂捲軸（僅用於彈出設定視窗內部） */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F6EFE6;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D6C2B0;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #BFA48E;
+    }
+
+    /* 彈出視窗動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ==================== 1. 頂部工具列 ==================== -->
+  <header class="shrink-0 flex items-center justify-between px-4 py-2 bg-[#FFF9EC]/95 border-b-2 border-[#EBDCC8] shadow-sm z-10 gap-3">
+    <!-- 左側：多班級切換與管理 -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-2xl border-2 border-[#E5D3BE] shadow-sm">
+        <span class="text-base" title="選擇班級">🏫</span>
+        <select id="class-select" class="bg-transparent font-bold text-[#4A3B32] text-sm md:text-base outline-none cursor-pointer pr-1">
+          <!-- 動態產生班級選項 -->
+        </select>
+      </div>
+      <button id="btn-add-class" class="storybook-btn bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] font-bold text-xs md:text-sm px-3 py-1.5 rounded-2xl flex items-center gap-1 whitespace-nowrap cursor-pointer" title="新增空白班級">
+        <span>➕</span><span class="hidden sm:inline">新增班級</span>
+      </button>
+      <button id="btn-delete-class" class="storybook-btn bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#9F1239] font-bold text-xs md:text-sm px-2.5 py-1.5 rounded-2xl flex items-center gap-1 whitespace-nowrap cursor-pointer" title="刪除目前班級">
+        <span>🗑️</span><span class="hidden md:inline">刪除班級</span>
+      </button>
+    </div>
+
+    <!-- 中間：可愛標題 -->
+    <div class="flex items-center justify-center gap-2 truncate">
+      <h1 class="text-lg sm:text-xl md:text-2xl font-black tracking-wide text-[#4A3B32] flex items-center gap-1.5 truncate">
+        <span class="text-xl md:text-2xl">🌟</span>
+        <span>Guess Who?</span>
+        <span class="text-[#D97706] font-bold hidden sm:inline">猜猜我是誰</span>
+      </h1>
+    </div>
+
+    <!-- 右側：看板設定按鈕 -->
+    <div class="flex items-center gap-2">
+      <span id="visible-count-badge" class="hidden lg:inline-flex items-center px-2.5 py-1 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-xs font-extrabold">
+        顯示 8 位
+      </span>
+      <button id="btn-open-settings" class="storybook-btn bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#075985] font-extrabold text-xs md:text-sm px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+        <span>⚙️</span><span>看板設定</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. 中央大螢幕人物看板 ==================== -->
+  <main class="flex-1 min-h-0 w-full p-2.5 md:p-3.5 overflow-hidden flex flex-col">
+    <!-- 動態人物網格 -->
+    <div id="board-grid" class="flex-1 min-h-0"></div>
+
+    <!-- 空狀態提示（當班級尚無角色或未勾選任何角色時顯示） -->
+    <div id="board-empty" class="hidden flex-1 flex flex-col items-center justify-center text-center p-6 bg-white/75 rounded-3xl dashed-frame">
+      <div class="text-6xl mb-3">🎨</div>
+      <h2 class="text-2xl font-black text-[#4A3B32] mb-2">目前畫面上還沒有上場的角色喔！</h2>
+      <p class="text-base text-[#7A6558] mb-5 max-w-md">
+        點擊右上角的「⚙️ 看板設定」，即可手動新增角色、勾選上場名單，或是直接匯入班級 Excel 與 PDF 圖檔！
+      </p>
+      <button id="btn-empty-open-settings" class="storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-base px-6 py-2.5 rounded-2xl cursor-pointer">
+        ⚙️ 立即設定角色名單
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 3. 底部固定「可自訂句型鷹架條」 ==================== -->
+  <footer class="shrink-0 px-3 md:px-5 py-2 bg-[#FFF4DC] border-t-2 border-[#F3D5A5] shadow-inner z-10">
+    <!-- 展示模式 -->
+    <div id="scaffold-view" class="flex items-center justify-between gap-3 max-w-[1800px] mx-auto">
+      <div class="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+        <div class="flex items-baseline gap-2 leading-tight">
+          <span class="shrink-0 inline-block px-2 py-0.5 rounded-lg bg-[#FF8A80] text-white font-black text-sm md:text-lg shadow-sm">Q</span>
+          <p id="scaffold-q-text" class="font-extrabold text-[#4A3B32] text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide truncate">
+            Is he/she a boy/girl? ｜ Would he/she like some ______?
+          </p>
+        </div>
+        <div class="flex items-baseline gap-2 leading-tight">
+          <span class="shrink-0 inline-block px-2 py-0.5 rounded-lg bg-[#52B788] text-white font-black text-sm md:text-lg shadow-sm">A</span>
+          <p id="scaffold-a-text" class="font-extrabold text-[#2D6A4F] text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide truncate">
+            Yes, please. / No, thank you.
+          </p>
+        </div>
+      </div>
+      <button id="btn-edit-scaffold" class="storybook-btn shrink-0 bg-white hover:bg-[#FEF3C7] text-[#4A3B32] font-bold text-sm md:text-base px-3 py-2 rounded-2xl flex items-center gap-1 cursor-pointer" title="編輯句型鷹架">
+        <span>✏️</span><span class="hidden sm:inline">編輯句型</span>
+      </button>
+    </div>
+
+    <!-- 編輯模式 -->
+    <div id="scaffold-edit" class="hidden flex flex-col md:flex-row items-stretch md:items-center gap-2 max-w-[1800px] mx-auto">
+      <div class="flex-1 flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="shrink-0 px-2 py-0.5 rounded-lg bg-[#FF8A80] text-white font-black text-sm">Q</span>
+          <input id="input-scaffold-q" type="text" class="w-full px-3 py-1 rounded-xl border-2 border-[#E5C29F] bg-white font-bold text-[#4A3B32] text-sm md:text-base outline-none focus:border-[#FF8A80]" placeholder="輸入問句句型..." />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="shrink-0 px-2 py-0.5 rounded-lg bg-[#52B788] text-white font-black text-sm">A</span>
+          <input id="input-scaffold-a" type="text" class="w-full px-3 py-1 rounded-xl border-2 border-[#E5C29F] bg-white font-bold text-[#2D6A4F] text-sm md:text-base outline-none focus:border-[#52B788]" placeholder="輸入答句句型..." />
+        </div>
+      </div>
+      <div class="flex items-center gap-2 justify-end shrink-0">
+        <button id="btn-save-scaffold" class="storybook-btn bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] font-extrabold text-sm px-4 py-2 rounded-2xl cursor-pointer">
+          ✅ 儲存
+        </button>
+        <button id="btn-cancel-scaffold" class="storybook-btn bg-white hover:bg-[#F3F4F6] text-[#6B7280] font-bold text-sm px-3.5 py-2 rounded-2xl cursor-pointer">
+          取消
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 🔍 放大檢視（Lightbox）彈出視窗 ==================== -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-[#3B2F2F]/65 backdrop-blur-sm flex items-center justify-center p-4 md:p-8">
+    <div id="lightbox-card" class="animate-pop relative w-full max-w-4xl max-h-[90vh] rounded-[2rem] border-4 border-white shadow-2xl overflow-hidden flex flex-col md:flex-row bg-[#FFFDF5]">
+      <!-- 關閉按鈕 -->
+      <button id="btn-close-lightbox" class="storybook-btn absolute top-4 right-4 z-10 w-11 h-11 rounded-full bg-white hover:bg-[#FFE4E6] text-[#4A3B32] font-black text-xl flex items-center justify-center cursor-pointer" title="關閉 (ESC)">
+        ✕
+      </button>
+      <!-- 左側超大圖片區 -->
+      <div id="lightbox-img-wrap" class="md:w-1/2 p-6 flex items-center justify-center bg-white/60 min-h-[260px]">
+        <img id="lightbox-img" src="" alt="Character" class="max-h-[65vh] w-full object-contain rounded-3xl shadow-md bg-white p-2 border-2 border-[#EFE2D3]" />
+      </div>
+      <!-- 右側超大字體資訊區 -->
+      <div class="md:w-1/2 p-6 md:p-8 flex flex-col justify-center gap-4 overflow-y-auto custom-scroll">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-white/80 text-[#7A6558] text-xs font-extrabold tracking-wider mb-1 border border-[#E5D3BE]">🔍 CHARACTER DETAIL</span>
+          <h2 id="lightbox-name" class="text-4xl md:text-5xl font-black text-[#4A3B32] break-words leading-tight"></h2>
+        </div>
+        <div id="lightbox-attrs" class="flex flex-col gap-3">
+          <!-- 動態產生屬性列表 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ⚙️ 看板設定彈出視窗 ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-[#3B2F2F]/55 backdrop-blur-sm flex items-center justify-center p-3 md:p-6">
+    <div class="animate-pop w-full max-w-5xl h-[90vh] bg-[#FFFDF5] rounded-[2rem] border-4 border-[#EBDCC8] shadow-2xl flex flex-col overflow-hidden">
+      <!-- 設定視窗標題列 -->
+      <div class="shrink-0 flex items-center justify-between px-6 py-4 bg-[#FFF4DC] border-b-2 border-[#EBDCC8]">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⚙️</span>
+          <div>
+            <h2 class="text-xl font-black text-[#4A3B32]">看板設定中心</h2>
+            <p id="settings-class-subtitle" class="text-xs font-bold text-[#7A6558]">目前編輯班級：604</p>
+          </div>
+        </div>
+        <button id="btn-close-settings" class="storybook-btn bg-white hover:bg-[#FFE4E6] text-[#4A3B32] font-extrabold px-4 py-1.5 rounded-2xl cursor-pointer">
+          ✕ 完成並返回看板
+        </button>
+      </div>
+
+      <!-- 分頁切換列 -->
+      <div class="shrink-0 flex flex-wrap gap-2 px-6 py-3 bg-[#FFF9EC] border-b-2 border-[#F1E4D3]">
+        <button data-tab="tab-characters" class="settings-tab storybook-btn px-4 py-2 rounded-2xl font-extrabold text-sm cursor-pointer bg-[#FEF3C7] text-[#92400E]">
+          👥 角色與上場設定
+        </button>
+        <button data-tab="tab-import" class="settings-tab storybook-btn px-4 py-2 rounded-2xl font-extrabold text-sm cursor-pointer bg-white text-[#7A6558]">
+          📥 批次匯入（Excel / PDF / 圖片）
+        </button>
+        <button data-tab="tab-fields" class="settings-tab storybook-btn px-4 py-2 rounded-2xl font-extrabold text-sm cursor-pointer bg-white text-[#7A6558]">
+          🏷️ 屬性欄位設定
+        </button>
+        <button data-tab="tab-backup" class="settings-tab storybook-btn px-4 py-2 rounded-2xl font-extrabold text-sm cursor-pointer bg-white text-[#7A6558]">
+          💾 資料備份與還原
+        </button>
+      </div>
+
+      <!-- 分頁內容區 -->
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-5 md:p-6">
+
+        <!-- ===== 分頁一：👥 角色與上場設定 ===== -->
+        <section id="tab-characters" class="tab-panel flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border-2 border-[#EFE2D3]">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span id="settings-selected-stats" class="px-3.5 py-1.5 rounded-full bg-[#DCFCE7] text-[#166534] font-black text-sm">
+                已勾選 0 / 0 位
+              </span>
+              <button id="btn-select-all" class="storybook-btn bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#075985] font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+                ☑️ 全選
+              </button>
+              <button id="btn-deselect-all" class="storybook-btn bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#4B5563] font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+                ⬜ 全不選
+              </button>
+            </div>
+            <button id="btn-add-character" class="storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-sm px-4 py-2 rounded-2xl cursor-pointer">
+              ➕ 新增角色
+            </button>
+          </div>
+
+          <div id="characters-editor-list" class="flex flex-col gap-3">
+            <!-- 動態產生角色編輯列 -->
+          </div>
+        </section>
+
+        <!-- ===== 分頁二：📥 批次匯入（Excel / PDF / 圖片） ===== -->
+        <section id="tab-import" class="tab-panel hidden flex flex-col gap-6">
+          <!-- 區塊 A：Excel / CSV 匯入 -->
+          <div class="bg-white p-5 rounded-3xl border-2 border-[#D8F3DC] shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-lg font-black text-[#1B4332] flex items-center gap-2">
+                <span>📊</span> 1. 批次匯入班級名單（Excel / CSV）
+              </h3>
+              <button id="btn-download-sample-xlsx" class="storybook-btn bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#166534] font-bold text-xs px-3.5 py-1.5 rounded-xl cursor-pointer">
+                ⬇️ 下載範例 Excel (.xlsx)
+              </button>
+            </div>
+            <p class="text-sm text-[#7A6558] mb-3">
+              系統會自動讀取第一列作為欄位名稱（建議第一欄為 <code class="px-1.5 py-0.5 bg-[#FEF3C7] rounded font-bold">Name</code>，其餘如 Gender, Food, Color, Hobby, Pet），並自動建立角色卡片。
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex items-center gap-2 text-sm font-bold text-[#4A3B32] cursor-pointer">
+                <input type="radio" name="excel-mode" value="replace" checked class="accent-[#52B788]" />
+                覆蓋目前班級角色
+              </label>
+              <label class="flex items-center gap-2 text-sm font-bold text-[#4A3B32] cursor-pointer">
+                <input type="radio" name="excel-mode" value="append" class="accent-[#52B788]" />
+                附加到現有角色後方
+              </label>
+              <label class="storybook-btn ml-auto bg-[#52B788] hover:bg-[#40916C] text-white font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                <span>📂 選擇 Excel / CSV 檔案</span>
+                <input id="input-excel-file" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 區塊 B：多頁 PDF 或多張圖片批次匯入 -->
+          <div class="bg-white p-5 rounded-3xl border-2 border-[#BAE6FD] shadow-sm">
+            <h3 class="text-lg font-black text-[#075985] flex items-center gap-2 mb-2">
+              <span>🖼️</span> 2. 批次匯入多頁 PDF 掃描檔或多張圖片
+            </h3>
+            <p class="text-sm text-[#7A6558] mb-3">
+              支援一次上傳「多頁 PDF（例如全班學生畫作掃描檔）」或「多張 JPG/PNG 圖片」。系統會自動將 PDF 每頁轉成壓縮圖片，依序配對給現有角色（若圖片數量多於現有角色，將自動補建新角色）。
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="storybook-btn bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#075985] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                <span>📄 選擇多頁 PDF 檔</span>
+                <input id="input-batch-pdf" type="file" accept="application/pdf" class="hidden" />
+              </label>
+              <label class="storybook-btn bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#6B21A8] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                <span>🖼️ 選擇多張圖片 (JPG/PNG)</span>
+                <input id="input-batch-images" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <span id="batch-import-status" class="text-sm font-bold text-[#D97706]"></span>
+            </div>
+          </div>
+
+          <!-- 區塊 C：圖片順序快速對齊工具 -->
+          <div class="bg-white p-5 rounded-3xl border-2 border-[#FDE68A] shadow-sm">
+            <h3 class="text-lg font-black text-[#92400E] flex items-center gap-2 mb-2">
+              <span>🔀</span> 3. 圖片順序快速調整（對齊掃描檔與學生名單）
+            </h3>
+            <p class="text-sm text-[#7A6558] mb-3">
+              如果掃描檔頁碼與名單順序差了一格，可直接點擊「⬆️ 上移圖片」或「⬇️ 下移圖片」在角色之間快速交換圖片！
+            </p>
+            <div id="image-order-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- 動態產生圖片對齊列表 -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 分頁三：🏷️ 屬性欄位設定 ===== -->
+        <section id="tab-fields" class="tab-panel hidden flex flex-col gap-4">
+          <div class="bg-white p-5 rounded-3xl border-2 border-[#EFE2D3]">
+            <h3 class="text-lg font-black text-[#4A3B32] mb-1">自訂角色屬性欄位</h3>
+            <p class="text-sm text-[#7A6558] mb-4">
+              「Name（姓名）」為固定置頂顯示欄位。您可以自由新增、重新命名、刪除其他屬性，或勾選是否顯示在白板卡片上。
+            </p>
+            <div class="flex gap-2 mb-4">
+              <input id="input-new-field" type="text" placeholder="輸入新欄位名稱（例如：Country, Sport, Music）..." class="flex-1 px-4 py-2 rounded-2xl border-2 border-[#E5D3BE] font-bold text-sm outline-none focus:border-[#F59E0B]" />
+              <button id="btn-add-field" class="storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer">
+                ➕ 新增欄位
+              </button>
+            </div>
+            <div id="fields-editor-list" class="flex flex-col gap-2.5">
+              <!-- 動態產生欄位管理列表 -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 分頁四：💾 資料備份與還原 ===== -->
+        <section id="tab-backup" class="tab-panel hidden flex flex-col gap-5">
+          <div class="bg-white p-5 rounded-3xl border-2 border-[#EFE2D3]">
+            <h3 class="text-lg font-black text-[#4A3B32] mb-2">📦 IndexedDB 資料庫儲存狀態</h3>
+            <p class="text-sm text-[#7A6558] mb-4">
+              所有班級名單、壓縮圖片與句型設定皆已自動儲存在本機瀏覽器的 IndexedDB 中，重新整理或關閉網頁都不會遺失。
+            </p>
+            <div id="db-stats-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2">
+              <!-- 動態顯示統計 -->
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white p-5 rounded-3xl border-2 border-[#BAE6FD]">
+              <h4 class="text-base font-black text-[#075985] mb-2">📤 匯出全部班級備份（JSON）</h4>
+              <p class="text-sm text-[#7A6558] mb-4">
+                將所有班級的角色資料、圖片與句型打包成一個 JSON 檔案，方便帶到其他教室電腦使用。
+              </p>
+              <button id="btn-export-json" class="storybook-btn bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#075985] font-extrabold text-sm px-5 py-2.5 rounded-2xl cursor-pointer">
+                ⬇️ 下載備份檔 (.json)
+              </button>
+            </div>
+
+            <div class="bg-white p-5 rounded-3xl border-2 border-[#FDE68A]">
+              <h4 class="text-base font-black text-[#92400E] mb-2">📥 匯入備份檔還原（JSON）</h4>
+              <p class="text-sm text-[#7A6558] mb-4">
+                選擇先前匯出的 JSON 備份檔，將還原所有班級資料（會覆蓋目前瀏覽器內的資料）。
+              </p>
+              <label class="storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-sm px-5 py-2.5 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                <span>📂 選擇 JSON 備份檔</span>
+                <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 自訂互動視窗（取代 alert / confirm / prompt） ==================== -->
+  <div id="dialog-modal" class="hidden fixed inset-0 z-[60] bg-[#3B2F2F]/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop w-full max-w-md bg-[#FFFDF5] rounded-3xl border-4 border-[#EBDCC8] shadow-2xl p-6">
+      <h3 id="dialog-title" class="text-xl font-black text-[#4A3B32] mb-2"></h3>
+      <p id="dialog-message" class="text-sm font-bold text-[#7A6558] mb-4"></p>
+      <input id="dialog-input" type="text" class="hidden w-full px-4 py-2.5 mb-4 rounded-2xl border-2 border-[#E5D3BE] bg-white font-bold text-[#4A3B32] outline-none focus:border-[#F59E0B]" />
+      <div class="flex justify-end gap-2.5">
+        <button id="dialog-cancel" class="storybook-btn bg-white hover:bg-[#F3F4F6] text-[#6B7280] font-bold text-sm px-4 py-2 rounded-2xl cursor-pointer">
+          取消
+        </button>
+        <button id="dialog-confirm" class="storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 輕量提示訊息（Toast） ==================== -->
+  <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 全域常數與 PDF.js Worker 設定
+    // =========================================================================
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DB_NAME = 'GuessWhoBoardDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'appState';
+    const STATE_KEY = 'main';
+
+    const DEFAULT_SCAFFOLD_Q = 'Is he/she a boy/girl? ｜ Would he/she like some ______?';
+    const DEFAULT_SCAFFOLD_A = 'Yes, please. / No, thank you.';
+
+    // 常見欄位對應的可愛小圖示
+    const FIELD_ICONS = {
+      gender: '🧒',
+      food: '🍱',
+      drink: '🧃',
+      color: '🎨',
+      colour: '🎨',
+      hobby: '⚽',
+      pet: '🐾',
+      animal: '🐾',
+      sport: '🏀',
+      fruit: '🍓',
+      country: '🌍',
+      subject: '📚',
+      music: '🎵',
+      age: '🎂'
+    };
+
+    function getFieldIcon(fieldName) {
+      const key = String(fieldName || '').trim().toLowerCase();
+      return FIELD_ICONS[key] || '✨';
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    // =========================================================================
+    // 2. 溫馨手繪風 SVG 範例頭像產生器（完全離線可用，無外部圖片失效風險）
+    // =========================================================================
+    function createCuteAvatarDataUrl({ bg, hair, skin, shirt, accessory = '', isGirl = false, blush = '#FDA4AF' }) {
+      const hairBack = isGirl
+        ? `<ellipse cx="100" cy="108" rx="52" ry="54" fill="${hair}" />`
+        : '';
+      const hairTop = isGirl
+        ? `<path d="M52,95 C52,48 148,48 148,95 C135,76 118,72 100,76 C82,72 65,76 52,95 Z" fill="${hair}" />`
+        : `<path d="M56,92 C56,48 144,48 144,92 C136,72 122,68 100,68 C78,68 64,72 56,92 Z" fill="${hair}" />`;
+      const accSvg = accessory === 'glasses'
+        ? `<g stroke="#4A3B32" stroke-width="3.5" fill="rgba(255,255,255,0.35)">
+             <circle cx="81" cy="102" r="13" />
+             <circle cx="119" cy="102" r="13" />
+             <line x1="94" y1="102" x2="106" y2="102" />
+           </g>`
+        : accessory === 'hat'
+        ? `<path d="M54,70 Q100,32 146,70 Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="3"/>
+           <rect x="46" y="66" width="108" height="10" rx="5" fill="#FBBF24" stroke="#4A3B32" stroke-width="3"/>`
+        : accessory === 'bow'
+        ? `<g transform="translate(132, 62) rotate(18)">
+             <ellipse cx="-10" cy="0" rx="10" ry="7" fill="#FB7185" stroke="#4A3B32" stroke-width="2.5"/>
+             <ellipse cx="10" cy="0" rx="10" ry="7" fill="#FB7185" stroke="#4A3B32" stroke-width="2.5"/>
+             <circle cx="0" cy="0" r="4.5" fill="#F43F5E" stroke="#4A3B32" stroke-width="2.5"/>
+           </g>`
+        : '';
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+          <rect width="200" height="200" rx="36" fill="${bg}" />
+          <circle cx="34" cy="34" r="10" fill="rgba(255,255,255,0.45)" />
+          <circle cx="168" cy="42" r="14" fill="rgba(255,255,255,0.35)" />
+          ${hairBack}
+          <!-- 身體衣服 -->
+          <path d="M46,200 C50,152 150,152 154,200 Z" fill="${shirt}" stroke="#4A3B32" stroke-width="4" />
+          <path d="M84,156 Q100,172 116,156" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+          <!-- 脖子與臉 -->
+          <rect x="88" y="136" width="24" height="22" rx="10" fill="${skin}" />
+          <circle cx="56" cy="106" r="10" fill="${skin}" stroke="#4A3B32" stroke-width="3.5" />
+          <circle cx="144" cy="106" r="10" fill="${skin}" stroke="#4A3B32" stroke-width="3.5" />
+          <circle cx="100" cy="102" r="44" fill="${skin}" stroke="#4A3B32" stroke-width="4" />
+          ${hairTop}
+          <!-- 腮紅 -->
+          <ellipse cx="74" cy="116" rx="8" ry="4.5" fill="${blush}" opacity="0.65" />
+          <ellipse cx="126" cy="116" rx="8" ry="4.5" fill="${blush}" opacity="0.65" />
+          <!-- 眼睛與笑容 -->
+          <circle cx="82" cy="102" r="5" fill="#4A3B32" />
+          <circle cx="80.5" cy="100.5" r="1.8" fill="#FFFFFF" />
+          <circle cx="118" cy="102" r="5" fill="#4A3B32" />
+          <circle cx="116.5" cy="100.5" r="1.8" fill="#FFFFFF" />
+          <path d="M88,120 Q100,132 112,120" fill="none" stroke="#4A3B32" stroke-width="4" stroke-linecap="round" />
+          ${accSvg}
+        </svg>
+      `.trim();
+
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // 預設範例班級「604」（內含 8 位六年級英語角色）
+    function createDefaultState() {
+      const classId = 'class_604';
+      const defaultFields = [
+        { key: 'Gender', label: 'Gender', visible: true },
+        { key: 'Food', label: 'Food', visible: true },
+        { key: 'Color', label: 'Color', visible: true },
+        { key: 'Hobby', label: 'Hobby', visible: true },
+        { key: 'Pet', label: 'Pet', visible: true }
+      ];
+
+      const sampleCharacters = [
+        {
+          id: 'char_1', visible: true, name: 'Emma',
+          image: createCuteAvatarDataUrl({ bg: '#FFE4E6', hair: '#5C4033', skin: '#FFE0C8', shirt: '#FB7185', isGirl: true, accessory: 'bow' }),
+          attrs: { Gender: 'Girl', Food: 'Pizza', Color: 'Pink', Hobby: 'Drawing', Pet: 'Cat' }
+        },
+        {
+          id: 'char_2', visible: true, name: 'Lucas',
+          image: createCuteAvatarDataUrl({ bg: '#E0F2FE', hair: '#2D2424', skin: '#FCD5B5', shirt: '#38BDF8', isGirl: false, accessory: 'glasses' }),
+          attrs: { Gender: 'Boy', Food: 'Noodles', Color: 'Blue', Hobby: 'Basketball', Pet: 'Dog' }
+        },
+        {
+          id: 'char_3', visible: true, name: 'Chloe',
+          image: createCuteAvatarDataUrl({ bg: '#DCFCE7', hair: '#8B5A2B', skin: '#FFE5D0', shirt: '#4ADE80', isGirl: true }),
+          attrs: { Gender: 'Girl', Food: 'Sushi', Color: 'Green', Hobby: 'Reading', Pet: 'Rabbit' }
+        },
+        {
+          id: 'char_4', visible: true, name: 'Leo',
+          image: createCuteAvatarDataUrl({ bg: '#FEF3C7', hair: '#4A3728', skin: '#F5CBA7', shirt: '#FBBF24', isGirl: false, accessory: 'hat' }),
+          attrs: { Gender: 'Boy', Food: 'Burger', Color: 'Yellow', Hobby: 'Soccer', Pet: 'Hamster' }
+        },
+        {
+          id: 'char_5', visible: true, name: 'Mia',
+          image: createCuteAvatarDataUrl({ bg: '#F3E8FF', hair: '#3B2F2F', skin: '#FFE0C8', shirt: '#C084FC', isGirl: true, accessory: 'glasses' }),
+          attrs: { Gender: 'Girl', Food: 'Ice Cream', Color: 'Purple', Hobby: 'Singing', Pet: 'Bird' }
+        },
+        {
+          id: 'char_6', visible: true, name: 'Ethan',
+          image: createCuteAvatarDataUrl({ bg: '#FFEDD5', hair: '#6F4E37', skin: '#F8D4B4', shirt: '#FB923C', isGirl: false }),
+          attrs: { Gender: 'Boy', Food: 'Fried Rice', Color: 'Orange', Hobby: 'Swimming', Pet: 'Turtle' }
+        },
+        {
+          id: 'char_7', visible: true, name: 'Sophie',
+          image: createCuteAvatarDataUrl({ bg: '#FFE4E6', hair: '#7A4928', skin: '#FFE4CE', shirt: '#F472B6', isGirl: true, accessory: 'bow' }),
+          attrs: { Gender: 'Girl', Food: 'Salad', Color: 'Red', Hobby: 'Dancing', Pet: 'Fish' }
+        },
+        {
+          id: 'char_8', visible: true, name: 'Noah',
+          image: createCuteAvatarDataUrl({ bg: '#E0F2FE', hair: '#2B211E', skin: '#F7D2B0', shirt: '#60A5FA', isGirl: false }),
+          attrs: { Gender: 'Boy', Food: 'Dumplings', Color: 'Sky Blue', Hobby: 'Biking', Pet: 'Dog' }
+        }
+      ];
+
+      return {
+        currentClassId: classId,
+        classes: [
+          {
+            id: classId,
+            name: '604',
+            fields: defaultFields,
+            characters: sampleCharacters,
+            scaffoldQ: DEFAULT_SCAFFOLD_Q,
+            scaffoldA: DEFAULT_SCAFFOLD_A
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 3. IndexedDB 大容量持久化儲存模組
+    // =========================================================================
+    let dbInstance = null;
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        request.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function loadStateFromDB() {
+      try {
+        const db = await openDatabase();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.get(STATE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.error('IndexedDB 讀取失敗：', err);
+        return null;
+      }
+    }
+
+    async function saveStateToDB(state) {
+      try {
+        const db = await openDatabase();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.put(state, STATE_KEY);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.error('IndexedDB 儲存失敗：', err);
+        showToast('⚠️ 儲存失敗，請檢查瀏覽器空間', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 4. 圖片壓縮與 PDF 轉圖工具（最大寬高 600px，JPEG 0.8）
+    // =========================================================================
+    function compressImageFromElement(sourceEl, maxDim = 600, quality = 0.8) {
+      const origW = sourceEl.naturalWidth || sourceEl.width;
+      const origH = sourceEl.naturalHeight || sourceEl.height;
+      let targetW = origW;
+      let targetH = origH;
+
+      if (origW > maxDim || origH > maxDim) {
+        const ratio = Math.min(maxDim / origW, maxDim / origH);
+        targetW = Math.round(origW * ratio);
+        targetH = Math.round(origH * ratio);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(sourceEl, 0, 0, targetW, targetH);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(compressImageFromElement(img, 600, 0.8));
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function renderPdfToImages(file, maxPages = null, onProgress = null) {
+      if (!window.pdfjsLib) {
+        throw new Error('PDF.js 尚未載入，請確認網路連線。');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const total = maxPages ? Math.min(pdf.numPages, maxPages) : pdf.numPages;
+      const images = [];
+
+      for (let pageNum = 1; pageNum <= total; pageNum++) {
+        if (onProgress) onProgress(pageNum, total);
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const compressed = compressImageFromElement(canvas, 600, 0.8);
+        images.push(compressed);
+      }
+      return images;
+    }
+
+    // =========================================================================
+    // 5. 自訂 UI 提示（Toast & Dialog，絕不使用原生 alert / confirm / prompt）
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colorMap = {
+        success: 'bg-[#DCFCE7] border-[#86EFAC] text-[#166534]',
+        info: 'bg-[#E0F2FE] border-[#7DD3FC] text-[#075985]',
+        error: 'bg-[#FFE4E6] border-[#FDA4AF] text-[#9F1239]'
+      };
+      el.className = `animate-pop px-5 py-2.5 rounded-full border-2 shadow-lg font-extrabold text-sm ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function openDialog({ title, message = '', showInput = false, inputPlaceholder = '', inputDefault = '', confirmText = '確定', confirmStyle = 'amber' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('dialog-modal');
+        const titleEl = document.getElementById('dialog-title');
+        const msgEl = document.getElementById('dialog-message');
+        const inputEl = document.getElementById('dialog-input');
+        const btnConfirm = document.getElementById('dialog-confirm');
+        const btnCancel = document.getElementById('dialog-cancel');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        msgEl.classList.toggle('hidden', !message);
+
+        inputEl.classList.toggle('hidden', !showInput);
+        inputEl.placeholder = inputPlaceholder;
+        inputEl.value = inputDefault;
+
+        btnConfirm.textContent = confirmText;
+        btnConfirm.className = confirmStyle === 'danger'
+          ? 'storybook-btn bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#9F1239] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer'
+          : 'storybook-btn bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-extrabold text-sm px-5 py-2 rounded-2xl cursor-pointer';
+
+        modal.classList.remove('hidden');
+        if (showInput) setTimeout(() => inputEl.focus(), 50);
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          btnConfirm.onclick = null;
+          btnCancel.onclick = null;
+          inputEl.onkeydown = null;
+          resolve(result);
+        };
+
+        btnConfirm.onclick = () => cleanup(showInput ? inputEl.value.trim() : true);
+        btnCancel.onclick = () => cleanup(showInput ? null : false);
+        inputEl.onkeydown = (e) => {
+          if (e.key === 'Enter') cleanup(inputEl.value.trim());
+          if (e.key === 'Escape') cleanup(null);
+        };
+      });
+    }
+
+    // =========================================================================
+    // 6. 應用程式核心狀態與輔助函式
+    // =========================================================================
+    let appState = null;
+
+    function getCurrentClass() {
+      if (!appState || !appState.classes.length) return null;
+      return appState.classes.find(c => c.id === appState.currentClassId) || appState.classes[0];
+    }
+
+    async function persistAndRender(renderSettingsToo = false) {
+      await saveStateToDB(appState);
+      renderHeader();
+      renderBoard();
+      renderScaffold();
+      if (renderSettingsToo) {
+        renderSettingsPanels();
+      }
+    }
+
+    // 依勾選角色數量計算最佳 16:9 網格欄數、列數與密度
+    function calculateAdaptiveGrid(count) {
+      if (count <= 1) return { cols: 1, rows: 1, density: 'density-xl', gap: '16px' };
+      if (count === 2) return { cols: 2, rows: 1, density: 'density-xl', gap: '16px' };
+      if (count <= 4) return { cols: 2, rows: 2, density: 'density-xl', gap: '14px' };
+      if (count <= 6) return { cols: 3, rows: 2, density: 'density-lg', gap: '14px' };
+      if (count <= 8) return { cols: 4, rows: 2, density: 'density-lg', gap: '12px' };
+      if (count === 9) return { cols: 3, rows: 3, density: 'density-md', gap: '10px' };
+      if (count <= 12) return { cols: 4, rows: 3, density: 'density-md', gap: '10px' };
+      if (count <= 15) return { cols: 5, rows: 3, density: 'density-sm', gap: '9px' };
+      if (count <= 20) return { cols: 5, rows: 4, density: 'density-sm', gap: '8px' };
+      if (count <= 24) return { cols: 6, rows: 4, density: 'density-xs', gap: '7px' };
+      const cols = Math.ceil(Math.sqrt(count * 1.45));
+      const rows = Math.ceil(count / cols);
+      return { cols, rows, density: 'density-xs', gap: '6px' };
+    }
+
+    // =========================================================================
+    // 7. 主畫面渲染（頂部、中央看板、底部句型鷹架）
+    // =========================================================================
+    function renderHeader() {
+      const select = document.getElementById('class-select');
+      const current = getCurrentClass();
+      select.innerHTML = '';
+
+      appState.classes.forEach((cls) => {
+        const opt = document.createElement('option');
+        opt.value = cls.id;
+        opt.textContent = `${cls.name} 班`;
+        if (current && cls.id === current.id) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      const visibleCount = current ? current.characters.filter(c => c.visible).length : 0;
+      document.getElementById('visible-count-badge').textContent = `顯示 ${visibleCount} 位`;
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('board-grid');
+      const emptyBox = document.getElementById('board-empty');
+      const current = getCurrentClass();
+
+      if (!current) {
+        grid.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      const visibleChars = current.characters.filter(c => c.visible);
+      const visibleFields = current.fields.filter(f => f.visible);
+
+      if (visibleChars.length === 0) {
+        grid.classList.add('hidden');
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      const { cols, rows, density, gap } = calculateAdaptiveGrid(visibleChars.length);
+      grid.className = `flex-1 min-h-0 ${density}`;
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      grid.style.gap = gap;
+
+      grid.innerHTML = '';
+
+      visibleChars.forEach((char, idx) => {
+        const pastelClass = `pastel-${idx % 6}`;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `storybook-card ${pastelClass} rounded-3xl w-full h-full min-h-0 overflow-hidden text-left cursor-pointer focus:outline-none focus:ring-4 focus:ring-[#FBBF24]`;
+        card.title = `點擊放大檢視 ${char.name}`;
+        card.onclick = () => openLightbox(char, pastelClass, visibleFields);
+
+        const imgSrc = char.image || createCuteAvatarDataUrl({
+          bg: '#FFFDF5', hair: '#6F4E37', skin: '#FFE0C8', shirt: '#93C5FD'
+        });
+
+        const tagsHtml = visibleFields.map((field) => {
+          const val = (char.attrs && char.attrs[field.key]) ? char.attrs[field.key] : '';
+          if (!val) return '';
+          return `
+            <span class="card-tag inline-flex items-center gap-1 rounded-full bg-white/85 border border-black/10 font-bold text-[#4A3B32] leading-tight max-w-full truncate shadow-xs">
+              <span class="shrink-0">${getFieldIcon(field.label)}</span>
+              <span class="truncate">${escapeHtml(val)}</span>
+            </span>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="card-inner w-full h-full flex flex-col items-center justify-between min-h-0">
+            <!-- 角色圖片區（自動依剩餘高度縮放） -->
+            <div class="flex-1 min-h-0 w-full flex items-center justify-center bg-white/75 rounded-2xl p-1.5 border border-black/5 overflow-hidden">
+              <img src="${imgSrc}" alt="${escapeHtml(char.name)}" class="w-full h-full object-contain rounded-xl" />
+            </div>
+            <!-- 醒目姓名 -->
+            <div class="shrink-0 w-full text-center">
+              <div class="card-name font-black text-[#4A3B32] leading-tight truncate px-1">
+                ${escapeHtml(char.name || 'Unnamed')}
+              </div>
+            </div>
+            <!-- 屬性膠囊標籤 -->
+            ${tagsHtml ? `<div class="shrink-0 w-full flex flex-wrap items-center justify-center gap-1 overflow-hidden">${tagsHtml}</div>` : ''}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderScaffold() {
+      const current = getCurrentClass();
+      if (!current) return;
+      document.getElementById('scaffold-q-text').textContent = current.scaffoldQ || DEFAULT_SCAFFOLD_Q;
+      document.getElementById('scaffold-a-text').textContent = current.scaffoldA || DEFAULT_SCAFFOLD_A;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 8. 🔍 放大檢視（Lightbox）
+    // =========================================================================
+    function openLightbox(char, pastelClass, visibleFields) {
+      const modal = document.getElementById('lightbox-modal');
+      const card = document.getElementById('lightbox-card');
+      const img = document.getElementById('lightbox-img');
+      const nameEl = document.getElementById('lightbox-name');
+      const attrsEl = document.getElementById('lightbox-attrs');
+
+      card.className = `animate-pop relative w-full max-w-4xl max-h-[90vh] rounded-[2rem] border-4 border-white shadow-2xl overflow-hidden flex flex-col md:flex-row ${pastelClass}`;
+      img.src = char.image || createCuteAvatarDataUrl({
+        bg: '#FFFDF5', hair: '#6F4E37', skin: '#FFE0C8', shirt: '#93C5FD'
+      });
+      nameEl.textContent = char.name || 'Unnamed';
+
+      attrsEl.innerHTML = '';
+      if (visibleFields.length === 0) {
+        attrsEl.innerHTML = `<p class="text-lg font-bold text-[#7A6558]">目前無顯示其他屬性欄位</p>`;
+      } else {
+        visibleFields.forEach((field) => {
+          const val = (char.attrs && char.attrs[field.key]) ? char.attrs[field.key] : '—';
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-3 bg-white/85 px-4 py-3 rounded-2xl border-2 border-black/5 shadow-sm';
+          row.innerHTML = `
+            <span class="text-2xl shrink-0">${getFieldIcon(field.label)}</span>
+            <span class="text-base md:text-lg font-extrabold text-[#7A6558] shrink-0">${escapeHtml(field.label)}:</span>
+            <span class="text-xl md:text-2xl font-black text-[#4A3B32] break-words">${escapeHtml(val)}</span>
+          `;
+          attrsEl.appendChild(row);
+        });
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. ⚙️ 看板設定視窗渲染（四個分頁）
+    // =========================================================================
+    function renderSettingsPanels() {
+      const current = getCurrentClass();
+      if (!current) return;
+      document.getElementById('settings-class-subtitle').textContent = `目前編輯班級：${current.name} 班`;
+      renderCharactersEditor(current);
+      renderImageOrderList(current);
+      renderFieldsEditor(current);
+      renderDbStats();
+    }
+
+    // 分頁一：角色與上場設定
+    function renderCharactersEditor(current) {
+      const list = document.getElementById('characters-editor-list');
+      const total = current.characters.length;
+      const selected = current.characters.filter(c => c.visible).length;
+      document.getElementById('settings-selected-stats').textContent = `已勾選 ${selected} / ${total} 位`;
+
+      list.innerHTML = '';
+      if (total === 0) {
+        list.innerHTML = `
+          <div class="text-center py-10 bg-white rounded-3xl dashed-frame text-[#7A6558] font-bold">
+            此班級還沒有任何角色，請點擊上方「➕ 新增角色」或前往「📥 批次匯入」建立名單！
+          </div>
+        `;
+        return;
+      }
+
+      current.characters.forEach((char, idx) => {
+        const row = document.createElement('div');
+        row.className = `flex flex-col md:flex-row items-start md:items-center gap-3 p-3.5 rounded-2xl border-2 transition-colors ${char.visible ? 'bg-white border-[#86EFAC]' : 'bg-[#FAF5EF] border-[#E5D3BE] opacity-80'}`;
+
+        const imgSrc = char.image || createCuteAvatarDataUrl({
+          bg: '#FFFDF5', hair: '#6F4E37', skin: '#FFE0C8', shirt: '#93C5FD'
+        });
+
+        // 左側：勾選框 + 縮圖與單一上傳按鈕
+        const leftWrap = document.createElement('div');
+        leftWrap.className = 'flex items-center gap-3 shrink-0';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = !!char.visible;
+        checkbox.className = 'w-5 h-5 accent-[#52B788] cursor-pointer';
+        checkbox.onchange = async () => {
+          char.visible = checkbox.checked;
+          await persistAndRender(true);
+        };
+
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'flex flex-col items-center gap-1';
+        imgWrap.innerHTML = `
+          <img src="${imgSrc}" class="w-16 h-16 object-contain rounded-xl bg-white border-2 border-[#EFE2D3] p-0.5" />
+          <label class="text-[11px] font-extrabold text-[#075985] bg-[#E0F2FE] hover:bg-[#BAE6FD] px-2 py-0.5 rounded-lg cursor-pointer">
+            📷 換圖/PDF
+            <input type="file" accept="image/*,application/pdf" class="hidden" />
+          </label>
+        `;
+        const fileInput = imgWrap.querySelector('input[type="file"]');
+        fileInput.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            if (file.type === 'application/pdf') {
+              showToast('正在轉換 PDF 第 1 頁...', 'info');
+              const imgs = await renderPdfToImages(file, 1);
+              if (imgs.length > 0) char.image = imgs[0];
+            } else {
+              char.image = await compressImageFile(file);
+            }
+            await persistAndRender(true);
+            showToast(`已更新 ${char.name} 的圖片！`);
+          } catch (err) {
+            console.error(err);
+            showToast('圖片轉換失敗，請確認檔案格式', 'error');
+          }
+        };
+
+        leftWrap.appendChild(checkbox);
+        leftWrap.appendChild(imgWrap);
+
+        // 中間：姓名與各屬性欄位輸入框
+        const inputsWrap = document.createElement('div');
+        inputsWrap.className = 'flex-1 w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2';
+
+        // Name 輸入框
+        const nameGroup = document.createElement('div');
+        nameGroup.innerHTML = `<label class="block text-[11px] font-extrabold text-[#7A6558] mb-0.5">🌟 Name</label>`;
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = char.name || '';
+        nameInput.className = 'w-full px-2.5 py-1 rounded-xl border border-[#D6C2B0] bg-[#FFFDF5] font-extrabold text-sm text-[#4A3B32] outline-none focus:border-[#F59E0B]';
+        nameInput.onchange = async () => {
+          char.name = nameInput.value.trim() || `Student ${idx + 1}`;
+          await persistAndRender(false);
+          renderImageOrderList(current);
+        };
+        nameGroup.appendChild(nameInput);
+        inputsWrap.appendChild(nameGroup);
+
+        // 其他屬性輸入框
+        current.fields.forEach((field) => {
+          const fGroup = document.createElement('div');
+          fGroup.innerHTML = `<label class="block text-[11px] font-bold text-[#7A6558] mb-0.5">${getFieldIcon(field.label)} ${escapeHtml(field.label)}</label>`;
+          const fInput = document.createElement('input');
+          fInput.type = 'text';
+          fInput.value = (char.attrs && char.attrs[field.key]) ? char.attrs[field.key] : '';
+          fInput.className = 'w-full px-2.5 py-1 rounded-xl border border-[#E5D3BE] bg-white font-bold text-xs text-[#4A3B32] outline-none focus:border-[#52B788]';
+          fInput.onchange = async () => {
+            if (!char.attrs) char.attrs = {};
+            char.attrs[field.key] = fInput.value.trim();
+            await persistAndRender(false);
+          };
+          fGroup.appendChild(fInput);
+          inputsWrap.appendChild(fGroup);
+        });
+
+        // 右側：刪除按鈕
+        const delBtn = document.createElement('button');
+        delBtn.className = 'storybook-btn shrink-0 bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#9F1239] font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer self-end md:self-center';
+        delBtn.textContent = '🗑️ 刪除';
+        delBtn.onclick = async () => {
+          const ok = await openDialog({
+            title: '刪除角色',
+            message: `確定要刪除「${char.name}」嗎？`,
+            confirmText: '確定刪除',
+            confirmStyle: 'danger'
+          });
+          if (!ok) return;
+          current.characters.splice(idx, 1);
+          await persistAndRender(true);
+          showToast('已刪除角色');
+        };
+
+        row.appendChild(leftWrap);
+        row.appendChild(inputsWrap);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
+    }
+
+    // 分頁二：圖片順序對齊列表
+    function renderImageOrderList(current) {
+      const wrap = document.getElementById('image-order-list');
+      wrap.innerHTML = '';
+      if (current.characters.length === 0) {
+        wrap.innerHTML = `<p class="text-sm text-[#7A6558] col-span-full">尚無角色可調整圖片順序。</p>`;
+        return;
+      }
+
+      current.characters.forEach((char, idx) => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#FFFDF5] border border-[#E5D3BE]';
+        const imgSrc = char.image || createCuteAvatarDataUrl({
+          bg: '#FFFDF5', hair: '#6F4E37', skin: '#FFE0C8', shirt: '#93C5FD'
+        });
+
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xs font-black text-[#92400E] bg-[#FEF3C7] w-6 h-6 rounded-full flex items-center justify-center shrink-0">${idx + 1}</span>
+            <img src="${imgSrc}" class="w-11 h-11 object-contain rounded-lg bg-white border border-[#E5D3BE] shrink-0" />
+            <span class="font-extrabold text-sm text-[#4A3B32] truncate">${escapeHtml(char.name)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-dir="-1" class="move-img-btn storybook-btn bg-white hover:bg-[#FEF3C7] text-xs font-bold px-2 py-1 rounded-lg cursor-pointer ${idx === 0 ? 'opacity-40 pointer-events-none' : ''}" title="與上一位交換圖片">⬆️</button>
+            <button data-dir="1" class="move-img-btn storybook-btn bg-white hover:bg-[#FEF3C7] text-xs font-bold px-2 py-1 rounded-lg cursor-pointer ${idx === current.characters.length - 1 ? 'opacity-40 pointer-events-none' : ''}" title="與下一位交換圖片">⬇️</button>
+          </div>
+        `;
+
+        item.querySelectorAll('.move-img-btn').forEach(btn => {
+          btn.onclick = async () => {
+            const dir = Number(btn.dataset.dir);
+            const targetIdx = idx + dir;
+            if (targetIdx < 0 || targetIdx >= current.characters.length) return;
+            const tempImg = current.characters[idx].image;
+            current.characters[idx].image = current.characters[targetIdx].image;
+            current.characters[targetIdx].image = tempImg;
+            await persistAndRender(true);
+            showToast('已交換圖片順序！');
+          };
+        });
+
+        wrap.appendChild(item);
+      });
+    }
+
+    // 分頁三：屬性欄位設定
+    function renderFieldsEditor(current) {
+      const list = document.getElementById('fields-editor-list');
+      list.innerHTML = '';
+
+      // 固定 Name 欄提示
+      const nameFixed = document.createElement('div');
+      nameFixed.className = 'flex items-center justify-between p-3 rounded-2xl bg-[#FEF3C7]/60 border border-[#FCD34D]';
+      nameFixed.innerHTML = `
+        <div class="flex items-center gap-2 font-black text-sm text-[#92400E]">
+          <span>🌟 Name（姓名）</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-white text-[#92400E]">固定置頂顯示</span>
+        </div>
+      `;
+      list.appendChild(nameFixed);
+
+      current.fields.forEach((field, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 p-3 rounded-2xl bg-[#FFFDF5] border border-[#E5D3BE]';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!field.visible;
+        cb.className = 'w-5 h-5 accent-[#52B788] cursor-pointer';
+        cb.title = '勾選以在卡片上顯示此欄位';
+        cb.onchange = async () => {
+          field.visible = cb.checked;
+          await persistAndRender(false);
+        };
+
+        const iconSpan = document.createElement('span');
+        iconSpan.textContent = getFieldIcon(field.label);
+        iconSpan.className = 'text-lg';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = field.label;
+        input.className = 'flex-1 px-3 py-1 rounded-xl border border-[#D6C2B0] bg-white font-bold text-sm text-[#4A3B32] outline-none focus:border-[#F59E0B]';
+        input.onchange = async () => {
+          const newLabel = input.value.trim();
+          if (!newLabel) {
+            input.value = field.label;
+            return;
+          }
+          field.label = newLabel;
+          await persistAndRender(true);
+          showToast('已更新欄位名稱');
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'storybook-btn bg-[#FFE4E6] hover:bg-[#FECDD3] text-[#9F1239] font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer';
+        delBtn.textContent = '🗑️ 刪除';
+        delBtn.onclick = async () => {
+          const ok = await openDialog({
+            title: '刪除屬性欄位',
+            message: `確定要刪除「${field.label}」欄位嗎？`,
+            confirmText: '確定刪除',
+            confirmStyle: 'danger'
+          });
+          if (!ok) return;
+          current.fields.splice(idx, 1);
+          await persistAndRender(true);
+          showToast('已刪除欄位');
+        };
+
+        row.appendChild(cb);
+        row.appendChild(iconSpan);
+        row.appendChild(input);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
+    }
+
+    // 分頁四：資料庫統計
+    function renderDbStats() {
+      const box = document.getElementById('db-stats-box');
+      const classCount = appState.classes.length;
+      const charCount = appState.classes.reduce((sum, c) => sum + c.characters.length, 0);
+      const jsonSizeKB = Math.round(new Blob([JSON.stringify(appState)]).size / 1024);
+
+      box.innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-[#FEF3C7]/70 border border-[#FCD34D] text-center">
+          <div class="text-xs font-bold text-[#92400E]">已建立班級數</div>
+          <div class="text-2xl font-black text-[#4A3B32]">${classCount} 班</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#DCFCE7]/70 border border-[#86EFAC] text-center">
+          <div class="text-xs font-bold text-[#166534]">總角色卡片數</div>
+          <div class="text-2xl font-black text-[#4A3B32]">${charCount} 位</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#E0F2FE]/70 border border-[#7DD3FC] text-center">
+          <div class="text-xs font-bold text-[#075985]">估計佔用空間</div>
+          <div class="text-2xl font-black text-[#4A3B32]">${jsonSizeKB > 1024 ? (jsonSizeKB / 1024).toFixed(2) + ' MB' : jsonSizeKB + ' KB'}</div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. 事件綁定（班級管理、句型編輯、匯入匯出、視窗控制）
+    // =========================================================================
+    function bindEvents() {
+      // 切換班級
+      document.getElementById('class-select').onchange = async (e) => {
+        appState.currentClassId = e.target.value;
+        await persistAndRender(false);
+        showToast(`已切換至 ${getCurrentClass().name} 班`, 'info');
+      };
+
+      // 新增班級
+      document.getElementById('btn-add-class').onclick = async () => {
+        const name = await openDialog({
+          title: '➕ 新增班級',
+          message: '請輸入新班級名稱（例如：605、606）：',
+          showInput: true,
+          inputPlaceholder: '例如：605',
+          confirmText: '建立班級'
+        });
+        if (!name) return;
+
+        const newClass = {
+          id: generateId('class'),
+          name,
+          fields: [
+            { key: 'Gender', label: 'Gender', visible: true },
+            { key: 'Food', label: 'Food', visible: true },
+            { key: 'Color', label: 'Color', visible: true },
+            { key: 'Hobby', label: 'Hobby', visible: true },
+            { key: 'Pet', label: 'Pet', visible: true }
+          ],
+          characters: [],
+          scaffoldQ: DEFAULT_SCAFFOLD_Q,
+          scaffoldA: DEFAULT_SCAFFOLD_A
+        };
+
+        appState.classes.push(newClass);
+        appState.currentClassId = newClass.id;
+        await persistAndRender(false);
+        showToast(`已建立全新空白班級「${name}」！`);
+      };
+
+      // 刪除班級
+      document.getElementById('btn-delete-class').onclick = async () => {
+        if (appState.classes.length <= 1) {
+          showToast('至少需要保留一個班級喔！', 'error');
+          return;
+        }
+        const current = getCurrentClass();
+        const ok = await openDialog({
+          title: '🗑️ 刪除班級',
+          message: `確定要刪除「${current.name} 班」及其所有角色資料與圖片嗎？此動作無法復原。`,
+          confirmText: '確定刪除',
+          confirmStyle: 'danger'
+        });
+        if (!ok) return;
+
+        appState.classes = appState.classes.filter(c => c.id !== current.id);
+        appState.currentClassId = appState.classes[0].id;
+        await persistAndRender(false);
+        showToast(`已刪除 ${current.name} 班`);
+      };
+
+      // 開啟／關閉設定視窗
+      const openSettings = () => {
+        renderSettingsPanels();
+        document.getElementById('settings-modal').classList.remove('hidden');
+      };
+      document.getElementById('btn-open-settings').onclick = openSettings;
+      document.getElementById('btn-empty-open-settings').onclick = openSettings;
+      document.getElementById('btn-close-settings').onclick = () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+      };
+
+      // 設定分頁切換
+      document.querySelectorAll('.settings-tab').forEach((btn) => {
+        btn.onclick = () => {
+          const targetId = btn.dataset.tab;
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(targetId).classList.remove('hidden');
+
+          document.querySelectorAll('.settings-tab').forEach(b => {
+            b.classList.remove('bg-[#FEF3C7]', 'text-[#92400E]');
+            b.classList.add('bg-white', 'text-[#7A6558]');
+          });
+          btn.classList.remove('bg-white', 'text-[#7A6558]');
+          btn.classList.add('bg-[#FEF3C7]', 'text-[#92400E]');
+          renderSettingsPanels();
+        };
+      });
+
+      // Lightbox 關閉
+      document.getElementById('btn-close-lightbox').onclick = closeLightbox;
+      document.getElementById('lightbox-modal').onclick = (e) => {
+        if (e.target.id === 'lightbox-modal') closeLightbox();
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      // 底部句型鷹架編輯
+      document.getElementById('btn-edit-scaffold').onclick = () => {
+        const current = getCurrentClass();
+        document.getElementById('input-scaffold-q').value = current.scaffoldQ || DEFAULT_SCAFFOLD_Q;
+        document.getElementById('input-scaffold-a').value = current.scaffoldA || DEFAULT_SCAFFOLD_A;
+        document.getElementById('scaffold-view').classList.add('hidden');
+        document.getElementById('scaffold-edit').classList.remove('hidden');
+      };
+
+      document.getElementById('btn-cancel-scaffold').onclick = () => {
+        document.getElementById('scaffold-edit').classList.add('hidden');
+        document.getElementById('scaffold-view').classList.remove('hidden');
+      };
+
+      document.getElementById('btn-save-scaffold').onclick = async () => {
+        const current = getCurrentClass();
+        current.scaffoldQ = document.getElementById('input-scaffold-q').value.trim() || DEFAULT_SCAFFOLD_Q;
+        current.scaffoldA = document.getElementById('input-scaffold-a').value.trim() || DEFAULT_SCAFFOLD_A;
+        await persistAndRender(false);
+        document.getElementById('scaffold-edit').classList.add('hidden');
+        document.getElementById('scaffold-view').classList.remove('hidden');
+        showToast('已更新並儲存句型鷹架！');
+      };
+
+      // 全選／全不選／新增角色
+      document.getElementById('btn-select-all').onclick = async () => {
+        const current = getCurrentClass();
+        current.characters.forEach(c => c.visible = true);
+        await persistAndRender(true);
+      };
+
+      document.getElementById('btn-deselect-all').onclick = async () => {
+        const current = getCurrentClass();
+        current.characters.forEach(c => c.visible = false);
+        await persistAndRender(true);
+      };
+
+      document.getElementById('btn-add-character').onclick = async () => {
+        const current = getCurrentClass();
+        const num = current.characters.length + 1;
+        const attrs = {};
+        current.fields.forEach(f => { attrs[f.key] = ''; });
+        current.characters.push({
+          id: generateId('char'),
+          visible: true,
+          name: `Student ${num}`,
+          image: '',
+          attrs
+        });
+        await persistAndRender(true);
+        showToast('已新增一位角色！');
+      };
+
+      // 新增屬性欄位
+      document.getElementById('btn-add-field').onclick = async () => {
+        const input = document.getElementById('input-new-field');
+        const label = input.value.trim();
+        if (!label) return;
+        const current = getCurrentClass();
+        const key = label;
+        if (current.fields.some(f => f.key.toLowerCase() === key.toLowerCase())) {
+          showToast('此欄位名稱已存在！', 'error');
+          return;
+        }
+        current.fields.push({ key, label, visible: true });
+        input.value = '';
+        await persistAndRender(true);
+        showToast(`已新增「${label}」欄位！`);
+      };
+
+      // 下載範例 Excel
+      document.getElementById('btn-download-sample-xlsx').onclick = () => {
+        if (!window.XLSX) {
+          showToast('SheetJS 尚未載入，請確認網路連線', 'error');
+          return;
+        }
+        const sampleRows = [
+          { Name: 'Amy', Gender: 'Girl', Food: 'Pasta', Color: 'Pink', Hobby: 'Drawing', Pet: 'Cat' },
+          { Name: 'Ben', Gender: 'Boy', Food: 'Pizza', Color: 'Blue', Hobby: 'Basketball', Pet: 'Dog' },
+          { Name: 'Cindy', Gender: 'Girl', Food: 'Sushi', Color: 'Yellow', Hobby: 'Reading', Pet: 'Rabbit' },
+          { Name: 'David', Gender: 'Boy', Food: 'Burger', Color: 'Green', Hobby: 'Swimming', Pet: 'Turtle' }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sampleRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Students');
+        XLSX.writeFile(wb, 'GuessWho_Sample_Class.xlsx');
+        showToast('已下載範例 Excel 檔案！');
+      };
+
+      // 批次匯入 Excel / CSV
+      document.getElementById('input-excel-file').onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (!window.XLSX) {
+          showToast('SheetJS 尚未載入，請確認網路連線', 'error');
+          return;
+        }
+        try {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          if (!rows.length) {
+            showToast('Excel 檔案中沒有資料列！', 'error');
+            return;
+          }
+
+          const headers = Object.keys(rows[0]).map(h => h.trim()).filter(Boolean);
+          const nameCol = headers.find(h => h.toLowerCase() === 'name' || h === '姓名') || headers[0];
+          const otherCols = headers.filter(h => h !== nameCol);
+
+          const current = getCurrentClass();
+          const mode = document.querySelector('input[name="excel-mode"]:checked').value;
+
+          if (mode === 'replace') {
+            current.fields = otherCols.map(col => ({ key: col, label: col, visible: true }));
+            current.characters = [];
+          } else {
+            otherCols.forEach(col => {
+              if (!current.fields.some(f => f.key === col)) {
+                current.fields.push({ key: col, label: col, visible: true });
+              }
+            });
+          }
+
+          rows.forEach((row, i) => {
+            const nameVal = String(row[nameCol] || '').trim() || `Student ${i + 1}`;
+            const attrs = {};
+            otherCols.forEach(col => {
+              attrs[col] = String(row[col] || '').trim();
+            });
+            current.characters.push({
+              id: generateId('char'),
+              visible: true,
+              name: nameVal,
+              image: '',
+              attrs
+            });
+          });
+
+          await persistAndRender(true);
+          showToast(`成功匯入 ${rows.length} 位角色！`);
+        } catch (err) {
+          console.error(err);
+          showToast('讀取 Excel 失敗，請確認檔案格式', 'error');
+        }
+      };
+
+      // 批次匯入多頁 PDF
+      document.getElementById('input-batch-pdf').onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        const statusEl = document.getElementById('batch-import-status');
+        try {
+          statusEl.textContent = '⏳ 正在解析 PDF...';
+          const images = await renderPdfToImages(file, null, (cur, total) => {
+            statusEl.textContent = `⏳ 正在轉換第 ${cur} / ${total} 頁...`;
+          });
+          await assignBatchImagesToCharacters(images);
+          statusEl.textContent = `✅ 已成功匯入 ${images.length} 頁圖片！`;
+          showToast(`成功將 ${images.length} 頁 PDF 配對給角色！`);
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = '';
+          showToast('PDF 轉換失敗，請確認檔案未加密', 'error');
+        }
+      };
+
+      // 批次匯入多張圖片
+      document.getElementById('input-batch-images').onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        const statusEl = document.getElementById('batch-import-status');
+        try {
+          // 依檔名自然排序，方便與座號對應
+          files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+          const images = [];
+          for (let i = 0; i < files.length; i++) {
+            statusEl.textContent = `⏳ 正在壓縮第 ${i + 1} / ${files.length} 張圖片...`;
+            images.push(await compressImageFile(files[i]));
+          }
+          await assignBatchImagesToCharacters(images);
+          statusEl.textContent = `✅ 已成功匯入 ${images.length} 張圖片！`;
+          showToast(`成功將 ${images.length} 張圖片配對給角色！`);
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = '';
+          showToast('圖片匯入失敗', 'error');
+        }
+      };
+
+      // 匯出 JSON 備份
+      document.getElementById('btn-export-json').onclick = () => {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `GuessWho_Backup_${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已下載全部班級備份檔！');
+      };
+
+      // 匯入 JSON 備份
+      document.getElementById('input-import-json').onchange = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+            throw new Error('格式不符');
+          }
+          const ok = await openDialog({
+            title: '📥 還原備份檔',
+            message: `偵測到 ${parsed.classes.length} 個班級資料。確定要還原並覆蓋目前的資料嗎？`,
+            confirmText: '確定還原'
+          });
+          if (!ok) return;
+          appState = parsed;
+          await persistAndRender(true);
+          showToast('備份資料還原成功！');
+        } catch (err) {
+          console.error(err);
+          showToast('備份檔格式錯誤，無法還原', 'error');
+        }
+      };
+    }
+
+    async function assignBatchImagesToCharacters(images) {
+      const current = getCurrentClass();
+      images.forEach((imgDataUrl, idx) => {
+        if (idx < current.characters.length) {
+          current.characters[idx].image = imgDataUrl;
+        } else {
+          const attrs = {};
+          current.fields.forEach(f => { attrs[f.key] = ''; });
+          current.characters.push({
+            id: generateId('char'),
+            visible: true,
+            name: `Student ${idx + 1}`,
+            image: imgDataUrl,
+            attrs
+          });
+        }
+      });
+      await persistAndRender(true);
+    }
+
+    // =========================================================================
+    // 11. 應用程式啟動入口
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const saved = await loadStateFromDB();
+      if (saved && Array.isArray(saved.classes) && saved.classes.length > 0) {
+        appState = saved;
+      } else {
+        appState = createDefaultState();
+        await saveStateToDB(appState);
+      }
+
+      bindEvents();
+      renderHeader();
+      renderBoard();
+      renderScaffold();
+    });
+  </script>
+</body>
+</html>
